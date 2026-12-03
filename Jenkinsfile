@@ -21,7 +21,7 @@ pipeline {
 
         stage('Tests unitaires') {
             steps {
-                sh 'venv/bin/pytest tests/'
+                sh 'venv/bin/python -m pytest tests/'
             }
         }
 
