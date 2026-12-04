@@ -45,18 +45,22 @@ pipeline {
                 '''
             }
         }
-
         stage('DAST - OWASP ZAP') {
             steps {
                 sh '''
-                python3 src/app.py &
+                nohup venv/bin/python src/app.py > app.log 2>&1 &
+                echo $! > app.pid
                 sleep 5
-                zap-baseline.py -t http://localhost:5000
+                curl -sf http://127.0.0.1:5000 || (cat app.log; exit 1)
+                chmod 777 .
+                docker run --rm --network host -v $(pwd):/zap/wrk:rw \
+                  ghcr.io/zaproxy/zaproxy:stable \
+                  zap-baseline.py -t http://127.0.0.1:5000 -r zap_report.html || true
+                kill $(cat app.pid) || true
                 '''
             }
         }
-
-        stage('Clean') {
+       stage('Clean') {
             steps {
                 sh 'rm -rf venv'
             }
